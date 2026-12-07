@@ -408,7 +408,7 @@ if [ "$CMD" = brief ]; then
       printf '%s\t%05d\t%s\n' "$key" "$n" "$q" >> "$TMP/q-$t"
       if [ "$DIALOG" = 1 ] && [ "$DFMT" = codex ]; then
         [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die "PR #$n: 브리핑할 전체 HEAD SHA 없음"
-        codex_options='{"label":"취소","description":"PR을 닫습니다. 사유가 필요합니다."},{"label":"보류","description":"PR을 열어 둡니다. 사유가 필요합니다."},{"label":"건너뜀","description":"이 PR에는 아무 작업도 하지 않습니다."}'
+        codex_options='{"label":"보류","description":"PR을 열어 둡니다. 사유가 필요합니다."},{"label":"건너뜀","description":"이 PR에는 아무 작업도 하지 않습니다."}'
         if [ "$demo" != true ] && [ "$bad" != 1 ]; then
           codex_options="{\"label\":\"승인 · 머지\",\"description\":\"$(jesc "$op") · 선택한 PR만 승인하고 머지합니다.\"},$codex_options"
         fi
