@@ -4,6 +4,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
 
 @SpringBootApplication
 public class BoardApplication {
@@ -12,8 +13,9 @@ public class BoardApplication {
         SpringApplication.run(BoardApplication.class, args);
     }
 
-    /** 시연용 첫 글. 메모리 DB라 기동할 때마다 다시 들어간다. */
+    /** 메모리 모드에만 시연용 첫 글을 추가한다. */
     @Bean
+    @Profile("!persistence")
     CommandLineRunner seed(PostRepository posts) {
         return args -> {
             if (posts.count() == 0) {
