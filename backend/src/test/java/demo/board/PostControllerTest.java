@@ -11,18 +11,26 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(printOnlyOnFailure = false)
 class PostControllerTest {
+
+    @DynamicPropertySource
+    static void configureAccounts(DynamicPropertyRegistry properties) {
+        TestAccounts.register(properties);
+    }
 
     @Autowired
     MockMvc mvc;
 
     @Test
     void 글을_쓰고_목록에서_본다() throws Exception {
-        mvc.perform(post("/api/posts").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/posts").session(TestAccounts.userSession(mvc))
+                        .header(AuthFilter.REQUEST_HEADER, "1").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"첫 글\",\"content\":\"내용\",\"author\":\"개발자\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").exists());
@@ -40,10 +48,12 @@ class PostControllerTest {
         long before = posts.count();
         mvc.perform(get("/api/posts/count")).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(before));
 
-        Post saved = posts.save(new Post("개수 확인", "내용", "개발자"));
+        Post saved = posts.save(new Post("개수 확인", "내용", TestAccounts.USER));
         mvc.perform(get("/api/posts/count")).andExpect(jsonPath("$.count").value(before + 1));
 
-        mvc.perform(delete("/api/posts/" + saved.getId())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/posts/" + saved.getId()).session(TestAccounts.userSession(mvc))
+                        .header(AuthFilter.REQUEST_HEADER, "1"))
+                .andExpect(status().isNoContent());
         mvc.perform(get("/api/posts/count")).andExpect(jsonPath("$.count").value(before));
     }
 
@@ -53,24 +63,27 @@ class PostControllerTest {
     }
 
     @Test
-    void 제목_작성자_앞뒤_공백은_지운다() throws Exception {
-        mvc.perform(post("/api/posts").contentType(MediaType.APPLICATION_JSON)
+    void 제목_앞뒤_공백을_지우고_작성자는_세션을_쓴다() throws Exception {
+        mvc.perform(post("/api/posts").session(TestAccounts.userSession(mvc))
+                        .header(AuthFilter.REQUEST_HEADER, "1").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"  첫  글  \",\"content\":\"내용\",\"author\":\" 개발자 \"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("첫  글"))
-                .andExpect(jsonPath("$.author").value("개발자"));
+                .andExpect(jsonPath("$.author").value(TestAccounts.USER));
     }
 
     @Test
     void 공백만_있는_제목은_400() throws Exception {
-        mvc.perform(post("/api/posts").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/posts").session(TestAccounts.userSession(mvc))
+                        .header(AuthFilter.REQUEST_HEADER, "1").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"   \",\"content\":\"내용\",\"author\":\"개발자\"}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void 빈_제목은_400() throws Exception {
-        mvc.perform(post("/api/posts").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/posts").session(TestAccounts.userSession(mvc))
+                        .header(AuthFilter.REQUEST_HEADER, "1").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"\",\"content\":\"내용\",\"author\":\"개발자\"}"))
                 .andExpect(status().isBadRequest());
     }
